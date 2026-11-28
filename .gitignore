@@ -1,0 +1,5 @@
+venv/
+__pycache__/
+*.db
+.env
+erp_simulator/data/orders.json

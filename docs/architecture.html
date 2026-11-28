@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERP to WMS Integration: Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF1F3; --panel:#FFFFFF; --ink:#16252D; --muted:#51636D; --line:#C3CED4;
+  --erp:#2F5D8A; --erp-bg:#E3ECF5; --int:#0E6B5B; --int-bg:#DDF0EC;
+  --wms:#5B4B8A; --wms-bg:#E9E5F4; --warn:#B3261E; --store:#F6F8F9;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A20; --panel:#16252D; --ink:#E6EEF2; --muted:#9DB0BA; --line:#2E434E;
+    --erp:#7FB1E3; --erp-bg:#1B3042; --int:#5FD0B9; --int-bg:#123A33;
+    --wms:#B4A5EA; --wms-bg:#2A2446; --warn:#FF8A80; --store:#1B2D36; color-scheme:dark;
+  }
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans)}
+main{max-width:1040px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 8px;font-weight:600}
+h2{font-size:1.3rem;margin:48px 0 12px;font-weight:600}
+p{margin:0 0 12px;max-width:72ch}
+.lede{color:var(--muted);font-size:1.05rem}
+code{font-family:var(--mono);font-size:.88em}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+svg{display:block;min-width:900px;width:100%;height:auto}
+svg text{font-family:var(--sans);fill:var(--ink)}
+.t-title{font-size:16px;font-weight:600}.t-sub{font-size:12px;fill:var(--muted)}
+.t-lbl{font-size:12px}.t-mono{font-family:var(--mono)}
+.box-erp{fill:var(--erp-bg);stroke:var(--erp)}.box-int{fill:var(--int-bg);stroke:var(--int)}.box-wms{fill:var(--wms-bg);stroke:var(--wms)}
+.mod{fill:var(--panel);stroke:var(--int)}.store{fill:var(--store);stroke:var(--line)}
+.ln{stroke:var(--ink);stroke-width:1.5;fill:none}.ln-d{stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+.ln-w{stroke:var(--warn);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+.ar{fill:var(--ink)}.ar-w{fill:var(--warn)}
+.legend{font-size:.9rem;color:var(--muted);margin-top:8px}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:.93rem}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;background:var(--store)}
+tr:last-child td{border-bottom:0}
+.tag{font-family:var(--mono);font-size:.82em}
+.ok{color:var(--int)}.bad{color:var(--warn)}
+ul{margin:0 0 12px;padding-left:1.2em;max-width:72ch}li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>ERP to WMS integration: architecture</h1>
+<p class="lede">Three independent services talk over REST and JSON. The integration app is the only place where orders are validated, mapped and tracked, and it keeps one transaction record per order.</p>
+
+<h2>System diagram</h2>
+<div class="scroll">
+<svg viewBox="0 0 1000 420" role="img" aria-label="ERP simulator, integration app and WMS simulator connected by numbered REST calls">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ar"/></marker>
+<marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ar-w"/></marker>
+</defs>
+<!-- ERP -->
+<rect class="box-erp" x="10" y="30" width="200" height="260" rx="6" stroke-width="1.5"/>
+<text class="t-title" x="24" y="58">ERP simulator</text><text class="t-sub" x="24" y="76">System A · port 8001</text>
+<text class="t-lbl" x="24" y="112">Customer orders</text><text class="t-lbl" x="24" y="136">Order status</text>
+<text class="t-lbl" x="24" y="160">Shipment updates</text>
+<text class="t-sub" x="24" y="250">Failure switch:</text><text class="t-sub" x="24" y="268">down, duplicate feed</text>
+<!-- Integration -->
+<rect class="box-int" x="400" y="30" width="200" height="260" rx="6" stroke-width="1.5"/>
+<text class="t-title" x="414" y="58">Integration app</text><text class="t-sub" x="414" y="76">Port 8000</text>
+<rect class="mod" x="414" y="92" width="172" height="34" rx="4"/><text class="t-lbl" x="426" y="114">2  Validate</text>
+<rect class="mod" x="414" y="134" width="172" height="34" rx="4"/><text class="t-lbl" x="426" y="156">2  Map to WMS format</text>
+<rect class="mod" x="414" y="176" width="172" height="34" rx="4"/><text class="t-lbl" x="426" y="198">3  Duplicate check, retry</text>
+<rect class="mod" x="414" y="218" width="172" height="34" rx="4"/><text class="t-lbl" x="426" y="240">5  Shipment handler</text>
+<text class="t-sub" x="414" y="274">Transaction log on every step</text>
+<!-- WMS -->
+<rect class="box-wms" x="790" y="30" width="200" height="260" rx="6" stroke-width="1.5"/>
+<text class="t-title" x="804" y="58">WMS simulator</text><text class="t-sub" x="804" y="76">System B · port 8002</text>
+<text class="t-lbl" x="804" y="112">Product catalog</text><text class="t-lbl" x="804" y="136">Warehouse codes</text>
+<text class="t-lbl" x="804" y="160">Idempotent order intake</text><text class="t-lbl" x="804" y="184">Ships orders, calls back</text>
+<text class="t-sub" x="804" y="250">Failure switch:</text><text class="t-sub" x="804" y="268">HTTP 500, lost response</text>
+<!-- Stores -->
+<rect class="store" x="10" y="340" width="200" height="56" rx="6" stroke-width="1.5"/>
+<text class="t-lbl t-mono" x="24" y="364">erp_orders.json</text><text class="t-sub" x="24" y="383">Seed orders, shipments</text>
+<rect class="store" x="400" y="340" width="200" height="56" rx="6" stroke-width="1.5"/>
+<text class="t-lbl t-mono" x="414" y="364">integration.db</text><text class="t-sub" x="414" y="383">SQLite: 3 tables</text>
+<rect class="store" x="790" y="340" width="200" height="56" rx="6" stroke-width="1.5"/>
+<text class="t-lbl t-mono" x="804" y="364">wms.db</text><text class="t-sub" x="804" y="383">SQLite: orders, shipments</text>
+<path class="ln" d="M110 290V340"/><path class="ln" d="M500 290V340"/><path class="ln" d="M890 290V340"/>
+<!-- ERP <-> Integration -->
+<path class="ln" d="M400 100H212" marker-end="url(#a)"/>
+<text class="t-lbl t-mono" x="226" y="90">1  GET /erp/orders</text>
+<path class="ln" d="M400 230H212" marker-end="url(#a)"/>
+<text class="t-lbl t-mono" x="226" y="206">6  PUT /erp/orders/</text><text class="t-lbl t-mono" x="226" y="221">   {id}/shipment</text>
+<!-- Integration <-> WMS -->
+<path class="ln" d="M602 100H788" marker-end="url(#a)"/>
+<text class="t-lbl t-mono" x="614" y="82">3  POST /wms/orders</text><text class="t-sub" x="614" y="96">key: orderId</text>
+<path class="ln-d" d="M788 140H602" marker-end="url(#a)"/>
+<text class="t-lbl" x="614" y="132">4  201, 200 duplicate,</text><text class="t-lbl" x="614" y="157">422 unknown SKU, 500</text>
+<path class="ln-w" d="M602 195H788" marker-end="url(#w)"/>
+<text class="t-lbl t-mono" x="614" y="187" style="fill:var(--warn)">GET /wms/orders/{ref}</text><text class="t-sub" x="614" y="212" style="fill:var(--warn)">reconcile after a timeout</text>
+<path class="ln" d="M788 245H602" marker-end="url(#a)"/>
+<text class="t-lbl t-mono" x="614" y="235">5  POST /integration/</text><text class="t-lbl t-mono" x="614" y="262">   shipments</text>
+</svg>
+</div>
+<p class="legend">Solid lines are requests, the dashed grey line is the response, and the dashed red line is the recovery check used only after a timeout or retry. Numbers follow one order from ERP to shipment.</p>
+
+<h2>Components</h2>
+<div class="scroll"><table>
+<thead><tr><th>Component</th><th>Responsibility</th><th>Owns</th></tr></thead>
+<tbody>
+<tr><td>ERP simulator</td><td>Serves customer orders in ERP format. Accepts shipment updates and sets the order to SHIPPED or PARTIALLY_SHIPPED.</td><td><code>erp_orders.json</code></td></tr>
+<tr><td>Integration app</td><td>Pulls orders, validates, maps, checks duplicates, sends to the WMS, retries, and relays shipments back to the ERP. Writes a transaction record for every order.</td><td><code>integration.db</code></td></tr>
+<tr><td>WMS simulator</td><td>Accepts orders in WMS format, rejects unknown SKUs or warehouses, ignores repeats of the same order reference, and sends shipment confirmations.</td><td><code>wms.db</code></td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">The services share no code. Each has its own models, so the integration app really has to translate between two different contracts.</p>
+
+<h2>Transaction statuses</h2>
+<div class="scroll"><table>
+<thead><tr><th>Status</th><th>Meaning</th><th>Next</th></tr></thead>
+<tbody>
+<tr><td class="tag">PENDING</td><td>Order read from the ERP and recorded, nothing sent yet.</td><td>PROCESSING, or FAILED if validation fails</td></tr>
+<tr><td class="tag">PROCESSING</td><td>Sending to the WMS. The attempt counter increases on every try.</td><td>SUCCESS or FAILED</td></tr>
+<tr><td class="tag ok">SUCCESS</td><td>The WMS holds the order and returned its own order ID.</td><td>Final</td></tr>
+<tr><td class="tag bad">FAILED</td><td>Has a failure type. <code>VALIDATION</code> and <code>WMS_REJECTED</code> are permanent. <code>TRANSIENT</code> means retries ran out and it can be retried.</td><td>PROCESSING on retry, if retryable</td></tr>
+</tbody></table></div>
+
+<h2>How each failure is handled</h2>
+<div class="scroll"><table>
+<thead><tr><th>Situation</th><th>Detected by</th><th>Result</th><th>Retried</th></tr></thead>
+<tbody>
+<tr><td>ERP API unavailable</td><td>Connection error, timeout or 5xx on the order fetch</td><td>The sync stops with a clear error. No transactions are created and the orders stay in the ERP.</td><td>Next sync</td></tr>
+<tr><td>WMS returns HTTP 500</td><td>Status 5xx</td><td>Each attempt is logged. Three attempts in total, waiting 1s then 2s between them, then FAILED with type TRANSIENT.</td><td>Yes</td></tr>
+<tr><td>Unknown SKU</td><td>WMS returns 422 <code>UNKNOWN_SKU</code></td><td>The whole order is rejected and FAILED records the bad SKU. The order is not split.</td><td>No</td></tr>
+<tr><td>Invalid quantity or other bad data</td><td>Validator, before any WMS call</td><td>FAILED with type VALIDATION. Every error is listed, not just the first.</td><td>No</td></tr>
+<tr><td>Same order received twice</td><td>One transaction per order ID (UNIQUE), status check</td><td>The second copy is skipped and a <code>DUPLICATE_SKIPPED</code> event is logged. Nothing is sent.</td><td>Not needed</td></tr>
+<tr><td>WMS accepted the order, response lost</td><td>Timeout on the POST</td><td>Before any attempt after the first, including a manual retry, ask the WMS <code>GET /wms/orders/{ref}</code>. If it exists, mark SUCCESS with its ID. Otherwise resend. The WMS also ignores a repeated reference.</td><td>Yes</td></tr>
+<tr><td>Shipment arrives while the ERP is down</td><td>Failed PUT to the ERP</td><td>The shipment is stored as <code>PENDING_ERP</code> and pushed again by <code>POST /integration/shipments/push-pending</code>. If the ERP rejects it, it is marked <code>ERP_REJECTED</code>. A repeated shipment ID is accepted once.</td><td>Yes</td></tr>
+</tbody></table></div>
+
+<h2>Integration database</h2>
+<div class="scroll"><table>
+<thead><tr><th>Table</th><th>Key columns</th></tr></thead>
+<tbody>
+<tr><td class="tag">integration_transactions</td><td>transaction_id (PK), order_id (UNIQUE), status, attempts, failure_type, retryable, error_message, payload_hash, erp_payload, wms_payload, wms_order_id, wms_response, created_at, updated_at</td></tr>
+<tr><td class="tag">transaction_events</td><td>event_id (PK), transaction_id (FK), event_time, event_type, detail. This is the audit trail of every attempt and decision.</td></tr>
+<tr><td class="tag">shipment_confirmations</td><td>shipment_id (PK), order_id, tracking_number, shipped_quantity, erp_update_status, attempts, last_error, received_at</td></tr>
+</tbody></table></div>
+
+<h2>Assumptions</h2>
+<ul>
+<li>The ERP order ID is the idempotency key. It travels to the WMS as <code>externalOrderReference</code>.</li>
+<li>An order is one unit. If any line is bad, none of it goes to the WMS.</li>
+<li>The ERP owns the order status. It adds up <code>shippedQuantity</code> across distinct shipments. It sets SHIPPED when the total equals the ordered total and PARTIALLY_SHIPPED when it is lower. Shipping more than ordered is rejected.</li>
+<li>A permanently failed order is processed again only if the ERP sends changed data for it. An entry with no usable order ID still gets a record under a generated key.</li>
+<li>Customer name, order date and item descriptions are not sent to the WMS. They stay in the stored ERP payload.</li>
+<li>Retries run inside the sync request with a short backoff. A production system would hand them to a queue and worker.</li>
+</ul>
+</main>
+</body>
+</html>

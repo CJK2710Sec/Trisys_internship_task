@@ -1,0 +1,110 @@
+[
+  {
+    "orderId": "ORD1001",
+    "customerId": "CUST101",
+    "customerName": "ABC Distributors",
+    "warehouse": "BLR01",
+    "orderDate": "2026-11-25",
+    "deliveryDate": "2026-12-05",
+    "status": "NEW",
+    "items": [
+      {
+        "sku": "SKU100",
+        "description": "Product A",
+        "quantity": 50,
+        "unit": "EA"
+      },
+      {
+        "sku": "SKU200",
+        "description": "Product B",
+        "quantity": 20,
+        "unit": "EA"
+      }
+    ]
+  },
+  {
+    "orderId": "ORD1002",
+    "customerId": "CUST102",
+    "customerName": "XYZ Retail",
+    "warehouse": "DEL01",
+    "orderDate": "2026-11-25",
+    "deliveryDate": "2026-12-08",
+    "status": "NEW",
+    "items": [
+      {
+        "sku": "SKU300",
+        "description": "Product C",
+        "quantity": 10,
+        "unit": "EA"
+      }
+    ]
+  },
+  {
+    "orderId": "ORD1003",
+    "customerId": "CUST103",
+    "customerName": "Metro Supplies",
+    "warehouse": "BLR01",
+    "orderDate": "2026-11-25",
+    "deliveryDate": "2026-12-06",
+    "status": "NEW",
+    "items": [
+      {
+        "sku": "SKU100",
+        "description": "Product A",
+        "quantity": 0,
+        "unit": "EA"
+      }
+    ]
+  },
+  {
+    "orderId": "ORD1004",
+    "customerId": "CUST104",
+    "customerName": "Prime Logistics",
+    "warehouse": "MUM01",
+    "orderDate": "2026-11-25",
+    "deliveryDate": "2026-12-07",
+    "status": "NEW",
+    "items": [
+      {
+        "sku": "SKU999",
+        "description": "Unknown Product",
+        "quantity": 5,
+        "unit": "EA"
+      }
+    ]
+  },
+  {
+    "orderId": "ORD1005",
+    "customerId": "CUST105",
+    "customerName": "Omega Traders",
+    "warehouse": "XYZ99",
+    "orderDate": "2026-11-25",
+    "deliveryDate": "2026-12-09",
+    "status": "NEW",
+    "items": [
+      {
+        "sku": "SKU100",
+        "description": "Product A",
+        "quantity": 5,
+        "unit": "EA"
+      }
+    ]
+  },
+  {
+    "orderId": "ORD1006",
+    "customerId": "CUST106",
+    "customerName": "Delta Mart",
+    "warehouse": "BLR01",
+    "orderDate": "2026-11-25",
+    "deliveryDate": "05/12/2026",
+    "status": "NEW",
+    "items": [
+      {
+        "sku": "SKU200",
+        "description": "Product B",
+        "quantity": 5,
+        "unit": "EA"
+      }
+    ]
+  }
+]
